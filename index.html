@@ -191,6 +191,46 @@
             </div>
 
             <div class="field-group">
+              <label>Marges matérielles de l'imprimante (mm)</label>
+              <div class="chip-row" id="marginPresetChips">
+                <button type="button" class="chip active" data-margin-preset="none">Sans marge</button>
+                <button type="button" class="chip" data-margin-preset="standard_4476">4 / 4 / 7 / 6 mm</button>
+                <button type="button" class="chip" data-margin-preset="custom">Personnalisées</button>
+              </div>
+              <div id="customMarginsBox" class="four-cols hidden">
+                <div class="mini-field">
+                  <label for="marginLeftInput">Gauche</label>
+                  <div class="input-with-unit compact-input">
+                    <input id="marginLeftInput" type="number" min="0" max="50" step="0.5" value="4" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="mini-field">
+                  <label for="marginRightInput">Droite</label>
+                  <div class="input-with-unit compact-input">
+                    <input id="marginRightInput" type="number" min="0" max="50" step="0.5" value="4" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="mini-field">
+                  <label for="marginTopInput">Haut</label>
+                  <div class="input-with-unit compact-input">
+                    <input id="marginTopInput" type="number" min="0" max="50" step="0.5" value="7" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="mini-field">
+                  <label for="marginBottomInput">Bas</label>
+                  <div class="input-with-unit compact-input">
+                    <input id="marginBottomInput" type="number" min="0" max="50" step="0.5" value="6" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+              </div>
+              <p id="printableAreaNote" class="muted-note">Zone imprimable utile : 42,0 × 29,7 cm par A3</p>
+            </div>
+
+            <div class="field-group">
               <label>Marge de chevauchement (collage)</label>
               <div class="chip-row" id="overlapChips">
                 <button type="button" class="chip active" data-overlap="0">0 cm</button>

@@ -23,6 +23,11 @@
     areaRatio: "4:3", // "4:3" | "1:1" | "3:4" | "16:9" | "fixed"
     fixedWidthCm: 200,
     orientation: "auto", // "auto" | "portrait" | "landscape"
+    marginPreset: "none", // "none" | "standard_4476" | "custom"
+    marginLeftMm: 0,
+    marginRightMm: 0,
+    marginTopMm: 0,
+    marginBottomMm: 0,
     overlapCm: 0,
     showCutMarks: true,
     dpi: 300,
@@ -64,6 +69,13 @@
     optionsSummaryText: document.getElementById("optionsSummaryText"),
     optionsChevron: document.getElementById("optionsChevron"),
     orientationSegmented: document.getElementById("orientationSegmented"),
+    marginPresetChips: document.getElementById("marginPresetChips"),
+    customMarginsBox: document.getElementById("customMarginsBox"),
+    marginLeftInput: document.getElementById("marginLeftInput"),
+    marginRightInput: document.getElementById("marginRightInput"),
+    marginTopInput: document.getElementById("marginTopInput"),
+    marginBottomInput: document.getElementById("marginBottomInput"),
+    printableAreaNote: document.getElementById("printableAreaNote"),
     overlapChips: document.getElementById("overlapChips"),
     cutMarksToggle: document.getElementById("cutMarksToggle"),
     qualitySegmented: document.getElementById("qualitySegmented"),
@@ -128,20 +140,53 @@
     };
   }
 
-  function computeGrid(totalW, totalH, orientation, overlap) {
+  function getResolvedMarginsCm() {
+    let leftMm = 0;
+    let rightMm = 0;
+    let topMm = 0;
+    let bottomMm = 0;
+    if (state.marginPreset === "standard_4476") {
+      leftMm = 4;
+      rightMm = 4;
+      topMm = 7;
+      bottomMm = 6;
+    } else if (state.marginPreset === "custom") {
+      leftMm = Math.min(50, Math.max(0, state.marginLeftMm || 0));
+      rightMm = Math.min(50, Math.max(0, state.marginRightMm || 0));
+      topMm = Math.min(50, Math.max(0, state.marginTopMm || 0));
+      bottomMm = Math.min(50, Math.max(0, state.marginBottomMm || 0));
+    }
+    return {
+      leftCm: leftMm / 10,
+      rightCm: rightMm / 10,
+      topCm: topMm / 10,
+      bottomCm: bottomMm / 10,
+      hasAny: leftMm > 0 || rightMm > 0 || topMm > 0 || bottomMm > 0,
+      leftMm,
+      rightMm,
+      topMm,
+      bottomMm,
+    };
+  }
+
+  function computeGrid(totalW, totalH, orientation, overlap, margins) {
     const sheetW = orientation === "portrait" ? A3_SHORT_CM : A3_LONG_CM;
     const sheetH = orientation === "portrait" ? A3_LONG_CM : A3_SHORT_CM;
-    const stepX = Math.max(1, sheetW - overlap);
-    const stepY = Math.max(1, sheetH - overlap);
+    const printableW = Math.max(5, sheetW - margins.leftCm - margins.rightCm);
+    const printableH = Math.max(5, sheetH - margins.topCm - margins.bottomCm);
+    const stepX = Math.max(1, printableW - overlap);
+    const stepY = Math.max(1, printableH - overlap);
     const eps = 1e-6;
-    const cols = totalW <= sheetW + eps ? 1 : 1 + Math.ceil((totalW - sheetW - eps) / stepX);
-    const rows = totalH <= sheetH + eps ? 1 : 1 + Math.ceil((totalH - sheetH - eps) / stepY);
-    const coveredW = sheetW + (cols - 1) * stepX;
-    const coveredH = sheetH + (rows - 1) * stepY;
+    const cols = totalW <= printableW + eps ? 1 : 1 + Math.ceil((totalW - printableW - eps) / stepX);
+    const rows = totalH <= printableH + eps ? 1 : 1 + Math.ceil((totalH - printableH - eps) / stepY);
+    const coveredW = printableW + (cols - 1) * stepX;
+    const coveredH = printableH + (rows - 1) * stepY;
     return {
       orientation,
       sheetWidthCm: sheetW,
       sheetHeightCm: sheetH,
+      printableWidthCm: printableW,
+      printableHeightCm: printableH,
       columns: cols,
       rows,
       totalSheets: cols * rows,
@@ -159,11 +204,12 @@
     if (!img || !dims || !(state.tileHeightCm > 0)) return null;
 
     const overlap = Math.min(5, Math.max(0, state.overlapCm));
+    const margins = getResolvedMarginsCm();
     const aspect = img.naturalWidth / img.naturalHeight;
     const tileWidthCm = state.tileHeightCm * aspect;
 
-    const portrait = computeGrid(dims.widthCm, dims.heightCm, "portrait", overlap);
-    const landscape = computeGrid(dims.widthCm, dims.heightCm, "landscape", overlap);
+    const portrait = computeGrid(dims.widthCm, dims.heightCm, "portrait", overlap, margins);
+    const landscape = computeGrid(dims.widthCm, dims.heightCm, "landscape", overlap, margins);
 
     let chosen;
     if (state.orientation === "portrait") chosen = portrait;
@@ -178,10 +224,10 @@
     let idx = 0;
     for (let r = 0; r < chosen.rows; r++) {
       const originY = r * chosen.stepY;
-      const activeH = Math.max(0, Math.min(chosen.sheetHeightCm, dims.heightCm - originY));
+      const activeH = Math.max(0, Math.min(chosen.printableHeightCm, dims.heightCm - originY));
       for (let c = 0; c < chosen.columns; c++) {
         const originX = c * chosen.stepX;
-        const activeW = Math.max(0, Math.min(chosen.sheetWidthCm, dims.widthCm - originX));
+        const activeW = Math.max(0, Math.min(chosen.printableWidthCm, dims.widthCm - originX));
         sheets.push({
           index: idx++,
           col: c,
@@ -205,6 +251,12 @@
       effectiveOrientation: chosen.orientation,
       sheetWidthCm: chosen.sheetWidthCm,
       sheetHeightCm: chosen.sheetHeightCm,
+      marginLeftCm: margins.leftCm,
+      marginRightCm: margins.rightCm,
+      marginTopCm: margins.topCm,
+      marginBottomCm: margins.bottomCm,
+      printableWidthCm: chosen.printableWidthCm,
+      printableHeightCm: chosen.printableHeightCm,
       overlapCm: overlap,
       columns: chosen.columns,
       rows: chosen.rows,
@@ -287,12 +339,12 @@
     ctx.lineWidth = 2.5;
     ctx.strokeRect(0, 0, activeW, activeH);
 
-    // Draw A3 sheet grid
+    // Draw A3 printable zones grid
     for (const sheet of plan.sheets) {
       const left = sheet.originXCm * pxPerCmX;
       const top = sheet.originYCm * pxPerCmY;
-      const w = plan.sheetWidthCm * pxPerCmX;
-      const h = plan.sheetHeightCm * pxPerCmY;
+      const w = plan.printableWidthCm * pxPerCmX;
+      const h = plan.printableHeightCm * pxPerCmY;
 
       if (plan.overlapCm > 0) {
         ctx.fillStyle = "rgba(30, 80, 226, 0.14)";
@@ -341,14 +393,18 @@
 
     const pxPerCmX = targetW / plan.sheetWidthCm;
     const pxPerCmY = targetH / plan.sheetHeightCm;
-    const activeW = Math.min(targetW, sheet.activeWidthCm * pxPerCmX);
-    const activeH = Math.min(targetH, sheet.activeHeightCm * pxPerCmY);
+    const mLeftPx = plan.marginLeftCm * pxPerCmX;
+    const mTopPx = plan.marginTopCm * pxPerCmY;
+    const printableWPx = plan.printableWidthCm * pxPerCmX;
+    const printableHPx = plan.printableHeightCm * pxPerCmY;
+    const activeW = Math.min(printableWPx, sheet.activeWidthCm * pxPerCmX);
+    const activeH = Math.min(printableHPx, sheet.activeHeightCm * pxPerCmY);
 
     if (activeW > 0 && activeH > 0) {
       const tileWPx = plan.tileWidthCm * pxPerCmX;
       const tileHPx = plan.tileHeightCm * pxPerCmY;
-      const offsetX = -sheet.originXCm * pxPerCmX;
-      const offsetY = -sheet.originYCm * pxPerCmY;
+      const offsetX = mLeftPx - sheet.originXCm * pxPerCmX;
+      const offsetY = mTopPx - sheet.originYCm * pxPerCmY;
 
       const pattern = ctx.createPattern(img, "repeat");
       if (pattern && typeof DOMMatrix !== "undefined") {
@@ -357,19 +413,24 @@
           .scale(tileWPx / img.naturalWidth, tileHPx / img.naturalHeight);
         pattern.setTransform(matrix);
         ctx.fillStyle = pattern;
-        ctx.fillRect(0, 0, activeW, activeH);
+        ctx.fillRect(mLeftPx, mTopPx, activeW, activeH);
       }
     }
 
     if (!includeMarks) return;
 
-    // Trim outline if sheet is partially used
-    if (activeW < targetW - 1 || activeH < targetH - 1) {
+    const rightEdge = mLeftPx + activeW;
+    const bottomEdge = mTopPx + activeH;
+    const hasPrinterMargins =
+      plan.marginLeftCm > 0 || plan.marginRightCm > 0 || plan.marginTopCm > 0 || plan.marginBottomCm > 0;
+
+    // Trim outline if sheet is partially used or has white printer margins to cut away
+    if (hasPrinterMargins || activeW < printableWPx - 1 || activeH < printableHPx - 1) {
       ctx.save();
-      ctx.strokeStyle = "rgba(214, 81, 43, 0.8)";
+      ctx.strokeStyle = "rgba(214, 81, 43, 0.85)";
       ctx.lineWidth = Math.max(1.5, targetW / 450);
       ctx.setLineDash([targetW / 70, targetW / 100]);
-      ctx.strokeRect(0, 0, activeW, activeH);
+      ctx.strokeRect(mLeftPx, mTopPx, activeW, activeH);
       ctx.restore();
     }
 
@@ -380,30 +441,34 @@
       ctx.lineWidth = Math.max(1.2, targetW / 500);
       ctx.setLineDash([targetW / 90, targetW / 110]);
       if (sheet.col < plan.columns - 1) {
-        const x = targetW - plan.overlapCm * pxPerCmX;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, activeH);
-        ctx.stroke();
+        const x = mLeftPx + printableWPx - plan.overlapCm * pxPerCmX;
+        if (x > mLeftPx && x < rightEdge) {
+          ctx.beginPath();
+          ctx.moveTo(x, mTopPx);
+          ctx.lineTo(x, bottomEdge);
+          ctx.stroke();
+        }
       }
       if (sheet.row < plan.rows - 1) {
-        const y = targetH - plan.overlapCm * pxPerCmY;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(activeW, y);
-        ctx.stroke();
+        const y = mTopPx + printableHPx - plan.overlapCm * pxPerCmY;
+        if (y > mTopPx && y < bottomEdge) {
+          ctx.beginPath();
+          ctx.moveTo(mLeftPx, y);
+          ctx.lineTo(rightEdge, y);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
 
-    // Corner crop marks
+    // Corner crop marks inside printable active region
     const markLen = targetW * 0.028;
     const inset = targetW * 0.012;
     const corners = [
-      [inset, inset, 1, 1],
-      [activeW - inset, inset, -1, 1],
-      [inset, activeH - inset, 1, -1],
-      [activeW - inset, activeH - inset, -1, -1],
+      [mLeftPx + inset, mTopPx + inset, 1, 1],
+      [rightEdge - inset, mTopPx + inset, -1, 1],
+      [mLeftPx + inset, bottomEdge - inset, 1, -1],
+      [rightEdge - inset, bottomEdge - inset, -1, -1],
     ];
     for (const [x, y, dx, dy] of corners) {
       ctx.strokeStyle = "rgba(255,255,255,0.75)";
@@ -425,15 +490,15 @@
       ctx.stroke();
     }
 
-    // Badge
+    // Badge inside printable active region
     const label = `${sheet.code} • ${sheet.index + 1}/${plan.totalSheets} • ${formatFr(sheet.activeWidthCm, 1)}×${formatFr(sheet.activeHeightCm, 1)} cm`;
     const fontSize = Math.max(11, Math.min(34, Math.round(targetW * 0.018)));
     ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
     const tw = ctx.measureText(label).width;
     const padX = fontSize * 0.6;
     const padY = fontSize * 0.4;
-    const bx = inset * 1.4;
-    const by = inset * 1.4;
+    const bx = mLeftPx + inset * 1.4;
+    const by = mTopPx + inset * 1.4;
     ctx.fillStyle = "rgba(22, 25, 34, 0.82)";
     ctx.beginPath();
     ctx.roundRect(bx, by, tw + padX * 2, fontSize + padY * 2, fontSize * 0.35);
@@ -462,9 +527,14 @@
 
     const orientLabels = { auto: "Auto", portrait: "Portrait", landscape: "Paysage" };
     const overlapStr = state.overlapCm === 0 ? "0 cm" : `${formatFr(state.overlapCm, 1)} cm`;
-    els.optionsSummaryText.textContent = `${orientLabels[state.orientation]} • Marge ${overlapStr} • ${state.dpi} PPP`;
+    const margins = getResolvedMarginsCm();
+    const marginBadge = margins.hasAny
+      ? ` • Marges ${margins.leftMm}/${margins.rightMm}/${margins.topMm}/${margins.bottomMm} mm`
+      : "";
+    els.optionsSummaryText.textContent = `${orientLabels[state.orientation]} • Collage ${overlapStr}${marginBadge} • ${state.dpi} PPP`;
 
     if (plan) {
+      els.printableAreaNote.textContent = `Zone imprimable utile : ${formatFr(plan.printableWidthCm, 1)} × ${formatFr(plan.printableHeightCm, 1)} cm par A3`;
       const orientText = plan.effectiveOrientation === "portrait" ? "Portrait" : "Paysage";
       const sheetWord = plan.totalSheets > 1 ? "feuilles" : "feuille";
       const reqWord = plan.totalSheets > 1 ? "requises" : "requise";
@@ -826,6 +896,38 @@
       });
     });
 
+    els.marginPresetChips.querySelectorAll(".chip").forEach((c) => {
+      c.addEventListener("click", () => {
+        state.marginPreset = c.dataset.marginPreset;
+        if (state.marginPreset === "standard_4476") {
+          state.marginLeftMm = 4;
+          state.marginRightMm = 4;
+          state.marginTopMm = 7;
+          state.marginBottomMm = 6;
+        } else if (state.marginPreset === "custom") {
+          state.marginLeftMm = parseFloat(els.marginLeftInput.value) || 0;
+          state.marginRightMm = parseFloat(els.marginRightInput.value) || 0;
+          state.marginTopMm = parseFloat(els.marginTopInput.value) || 0;
+          state.marginBottomMm = parseFloat(els.marginBottomInput.value) || 0;
+        }
+        els.marginPresetChips.querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === c));
+        els.customMarginsBox.classList.toggle("hidden", state.marginPreset !== "custom");
+        updateUI();
+      });
+    });
+
+    const wireCustomMargin = (inputEl, key) => {
+      inputEl.addEventListener("input", () => {
+        const v = parseFloat(inputEl.value);
+        state[key] = Number.isFinite(v) && v >= 0 ? Math.min(50, v) : 0;
+        updateUI();
+      });
+    };
+    wireCustomMargin(els.marginLeftInput, "marginLeftMm");
+    wireCustomMargin(els.marginRightInput, "marginRightMm");
+    wireCustomMargin(els.marginTopInput, "marginTopMm");
+    wireCustomMargin(els.marginBottomInput, "marginBottomMm");
+
     els.overlapChips.querySelectorAll(".chip").forEach((c) => {
       c.addEventListener("click", () => {
         state.overlapCm = Number(c.dataset.overlap);
@@ -856,7 +958,7 @@
       const yCm = ((e.clientY - rect.top) / rect.height) * plan.coveredHeightCm;
       let hit = null;
       for (const s of plan.sheets) {
-        if (xCm >= s.originXCm && xCm <= s.originXCm + plan.sheetWidthCm && yCm >= s.originYCm && yCm <= s.originYCm + plan.sheetHeightCm) {
+        if (xCm >= s.originXCm && xCm <= s.originXCm + plan.printableWidthCm && yCm >= s.originYCm && yCm <= s.originYCm + plan.printableHeightCm) {
           hit = s;
         }
       }

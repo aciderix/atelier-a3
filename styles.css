@@ -337,6 +337,25 @@ h2 {
   gap: 10px;
 }
 
+.four-cols {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.mini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mini-field label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .input-with-unit {
   display: flex;
   align-items: center;
@@ -344,6 +363,11 @@ h2 {
   background: var(--bg);
   border-radius: 10px;
   padding: 0 10px;
+}
+
+.input-with-unit.compact-input {
+  padding: 0 7px;
+  border-radius: 8px;
 }
 
 .input-with-unit:focus-within {
@@ -361,6 +385,11 @@ h2 {
   font-weight: 600;
   padding: 10px 4px;
   outline: none;
+}
+
+.input-with-unit.compact-input input {
+  font-size: 0.84rem;
+  padding: 8px 2px;
 }
 
 .input-with-unit .unit {
