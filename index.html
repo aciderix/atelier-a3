@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier A3 — Pavage Seamless &amp; Export Multi-Feuilles A3</title>
+  <meta name="description" content="Pavage de textures seamless à l'échelle réelle et découpe multi-feuilles A3 prête à imprimer en PDF ou en archive ZIP (PNG / JPEG)." />
+  <link rel="icon" type="image/jpeg" href="./assets/icon.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./assets/icon.jpg" alt="Atelier A3" class="brand-icon" />
+        <div>
+          <h1>Atelier A3</h1>
+          <p class="brand-subtitle">Pavage seamless &amp; découpe A3</p>
+        </div>
+      </div>
+
+      <button type="button" id="topSummaryPill" class="summary-pill" title="Voir le plan d'assemblage A3">
+        <span id="topSummaryText">9 A3 • 1,01 m²</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="mobile-tabs" aria-label="Étapes de configuration">
+    <button type="button" class="mobile-tab active" data-tab="texture">1. Texture</button>
+    <button type="button" class="mobile-tab" data-tab="surface">2. Surface</button>
+    <button type="button" class="mobile-tab" data-tab="plan">3. Plan &amp; Export</button>
+  </nav>
+
+  <main class="workspace">
+    <!-- Left Column: Steps 1 & 2 -->
+    <section class="controls-column">
+      <!-- Desktop switcher between Texture and Surface -->
+      <div class="desktop-step-switch" role="tablist">
+        <button type="button" class="step-switch-btn active" data-left-tab="texture" role="tab" aria-selected="true">1. Texture &amp; Motif</button>
+        <button type="button" class="step-switch-btn" data-left-tab="surface" role="tab" aria-selected="false">2. Surface &amp; Options A3</button>
+      </div>
+
+      <!-- Panel 1: Texture & Motif Height -->
+      <div id="panelTexture" class="step-panel active">
+        <div class="card">
+          <div class="preview-dropzone" id="dropzone">
+            <canvas id="seamlessPreviewCanvas" class="seamless-preview-canvas"></canvas>
+            <div class="preview-overlay">
+              <div class="preview-meta">
+                <strong id="textureNameLabel">Terrazzo minéral</strong>
+                <span id="textureDimsLabel">1024 × 1024 px • Répétition 2×2</span>
+              </div>
+              <label class="btn btn-primary" for="textureFileInput">
+                Importer une image
+              </label>
+              <input id="textureFileInput" type="file" accept="image/*" hidden />
+            </div>
+          </div>
+
+          <p class="section-caption">Ou choisir un exemple seamless</p>
+          <div class="sample-grid" id="sampleGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2>Hauteur d'un motif</h2>
+            <span id="dpiQualityBadge" class="quality-badge quality-excellent">Excellente • 210 PPP</span>
+          </div>
+
+          <div class="field-group">
+            <label for="tileHeightInput">Hauteur physique (cm)</label>
+            <div class="input-with-unit">
+              <input id="tileHeightInput" type="number" min="1" max="5000" step="0.5" value="35" />
+              <span class="unit">cm</span>
+            </div>
+          </div>
+
+          <input id="tileHeightSlider" type="range" min="5" max="150" step="1" value="35" class="slider" />
+
+          <div class="chip-row" id="tileHeightChips">
+            <button type="button" class="chip" data-height="15">15 cm</button>
+            <button type="button" class="chip active" data-height="35">35 cm</button>
+            <button type="button" class="chip" data-height="50">50 cm</button>
+            <button type="button" class="chip" data-height="100">100 cm</button>
+          </div>
+
+          <p id="tileWidthSummary" class="muted-note">
+            Largeur proportionnelle : 35,0 cm • 3,4 × 2,4 motifs
+          </p>
+        </div>
+
+        <button type="button" id="nextToSurfaceBtn" class="btn btn-tonal full-width mobile-only">
+          Étape suivante : Surface &amp; A3 →
+        </button>
+      </div>
+
+      <!-- Panel 2: Surface & A3 Print Options -->
+      <div id="panelSurface" class="step-panel">
+        <div class="hero-result-card">
+          <div>
+            <div id="heroSheetCount" class="hero-sheet-title">9 feuilles A3 requises</div>
+            <div id="heroSheetDetails" class="hero-sheet-subtitle">Grille 3 × 3 (Paysage) • 1,01 m²</div>
+          </div>
+          <div id="heroGridBadge" class="hero-grid-badge">3×3</div>
+        </div>
+
+        <div class="card">
+          <h2>Surface totale à couvrir</h2>
+          <div class="segmented" role="group" aria-label="Mode de saisie de surface">
+            <button type="button" class="seg-btn active" data-surface-mode="dimensions">Dimensions L × H</button>
+            <button type="button" class="seg-btn" data-surface-mode="area">Surface en m²</button>
+          </div>
+
+          <div id="modeDimensionsBox" class="mode-box">
+            <div class="two-cols">
+              <div class="field-group">
+                <label for="totalWidthInput">Largeur (cm)</label>
+                <div class="input-with-unit">
+                  <input id="totalWidthInput" type="number" min="1" max="5000" step="0.5" value="120" />
+                  <span class="unit">cm</span>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="totalHeightInput">Hauteur (cm)</label>
+                <div class="input-with-unit">
+                  <input id="totalHeightInput" type="number" min="1" max="5000" step="0.5" value="84" />
+                  <span class="unit">cm</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chip-row" id="surfacePresetChips">
+              <button type="button" class="chip" data-w="84" data-h="60">84×60 cm</button>
+              <button type="button" class="chip active" data-w="120" data-h="84">120×84 cm</button>
+              <button type="button" class="chip" data-w="180" data-h="120">180×120 cm</button>
+              <button type="button" class="chip" data-w="240" data-h="180">240×180 cm</button>
+            </div>
+          </div>
+
+          <div id="modeAreaBox" class="mode-box hidden">
+            <div class="field-group">
+              <label for="totalAreaInput">Surface à couvrir (m²)</label>
+              <div class="input-with-unit">
+                <input id="totalAreaInput" type="number" min="0.05" max="200" step="0.1" value="2.5" />
+                <span class="unit">m²</span>
+              </div>
+            </div>
+
+            <div class="chip-row" id="areaRatioChips">
+              <button type="button" class="chip active" data-ratio="4:3">4:3 Paysage</button>
+              <button type="button" class="chip" data-ratio="1:1">1:1 Carré</button>
+              <button type="button" class="chip" data-ratio="3:4">3:4 Portrait</button>
+              <button type="button" class="chip" data-ratio="16:9">16:9 Panoramique</button>
+              <button type="button" class="chip" data-ratio="fixed">Largeur fixe</button>
+            </div>
+
+            <div id="fixedWidthBox" class="field-group hidden">
+              <label for="fixedWidthInput">Largeur imposée (cm)</label>
+              <div class="input-with-unit">
+                <input id="fixedWidthInput" type="number" min="5" max="5000" step="1" value="200" />
+                <span class="unit">cm</span>
+              </div>
+            </div>
+
+            <p id="computedDimsLabel" class="computed-dims-note">Dimensions calculées : 182,6 × 136,9 cm</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <button type="button" id="toggleOptionsBtn" class="accordion-trigger" aria-expanded="false">
+            <div>
+              <strong>Options de découpe &amp; export</strong>
+              <span id="optionsSummaryText" class="muted-note">Auto • Marge 0 cm • 300 PPP</span>
+            </div>
+            <span id="optionsChevron" class="chevron">▾</span>
+          </button>
+
+          <div id="advancedOptionsBody" class="accordion-body hidden">
+            <hr class="divider" />
+
+            <div class="field-group">
+              <label>Orientation des feuilles A3 (29,7 × 42 cm)</label>
+              <div class="segmented" id="orientationSegmented">
+                <button type="button" class="seg-btn active" data-orient="auto">Auto</button>
+                <button type="button" class="seg-btn" data-orient="portrait">Portrait</button>
+                <button type="button" class="seg-btn" data-orient="landscape">Paysage</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label>Marge de chevauchement (collage)</label>
+              <div class="chip-row" id="overlapChips">
+                <button type="button" class="chip active" data-overlap="0">0 cm</button>
+                <button type="button" class="chip" data-overlap="0.5">0,5 cm</button>
+                <button type="button" class="chip" data-overlap="1">1,0 cm</button>
+                <button type="button" class="chip" data-overlap="1.5">1,5 cm</button>
+              </div>
+            </div>
+
+            <label class="switch-row" for="cutMarksToggle">
+              <div>
+                <strong>Repères de découpe &amp; codes (A1, B1…)</strong>
+                <span class="muted-note">Traits aux coins et étiquette d'assemblage</span>
+              </div>
+              <input id="cutMarksToggle" type="checkbox" checked />
+            </label>
+
+            <div class="field-group">
+              <label>Qualité de rendu</label>
+              <div class="segmented" id="qualitySegmented">
+                <button type="button" class="seg-btn" data-dpi="150">150 PPP (rapide)</button>
+                <button type="button" class="seg-btn active" data-dpi="300">300 PPP (impression)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="nextToPlanBtn" class="btn btn-tonal full-width mobile-only">
+          Voir le plan &amp; exporter →
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Column / Tab 3: Assembly Preview & Export -->
+    <section id="panelPlan" class="plan-column">
+      <div class="card">
+        <div class="card-header-row">
+          <h2>Plan d'assemblage A3</h2>
+          <span id="planGridBadge" class="mono-pill">3 col × 3 lig = 9 A3</span>
+        </div>
+
+        <div class="assembly-stage">
+          <canvas id="assemblyCanvas" class="assembly-canvas"></canvas>
+        </div>
+
+        <div class="plan-caption-row">
+          <span class="muted-note">Cliquez sur une feuille A3 (A1, B1…) pour l'inspecter</span>
+          <span id="planOrientLabel" class="orient-tag">A3 Paysage (42×29,7)</span>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="metric-box">
+            <span>Zone cible</span>
+            <strong id="metricZone">120 × 84 cm</strong>
+          </div>
+          <div class="metric-box">
+            <span>Surface</span>
+            <strong id="metricArea">1,01 m²</strong>
+          </div>
+          <div class="metric-box">
+            <span>Motifs</span>
+            <strong id="metricRepeats">3,4 × 2,4</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card export-card">
+        <h2>Exporter les feuilles A3</h2>
+        <p class="muted-note">
+          Choisissez votre format : PDF multi-pages prêt à imprimer à 100 %, ou archive ZIP contenant chaque feuille A3 en PNG ou JPEG.
+        </p>
+
+        <div class="export-buttons-grid">
+          <button type="button" id="exportPdfBtn" class="btn btn-primary">
+            PDF multi-pages A3
+          </button>
+          <button type="button" id="exportZipPngBtn" class="btn btn-secondary">
+            ZIP (PNG haute qualité)
+          </button>
+          <button type="button" id="exportZipJpgBtn" class="btn btn-outline">
+            ZIP (JPEG léger)
+          </button>
+        </div>
+
+        <div id="exportProgressBox" class="export-progress hidden">
+          <div class="progress-text-row">
+            <span id="exportProgressLabel">Génération en cours…</span>
+            <strong id="exportProgressCount">0 / 0</strong>
+          </div>
+          <div class="progress-track">
+            <div id="exportProgressFill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Single A3 Sheet Inspector Modal -->
+  <div id="sheetModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalSheetTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalSheetTitle">Feuille A3 • A1</h3>
+          <p id="modalSheetSubtitle" class="muted-note">Page 1/9</p>
+        </div>
+        <button type="button" id="closeModalBtn" class="icon-btn" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="modal-canvas-wrap">
+        <canvas id="singleSheetCanvas" class="single-sheet-canvas"></canvas>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="prevSheetBtn" class="btn btn-outline">← Précédente</button>
+        <span id="modalCounter" class="mono-pill">1 / 9</span>
+        <button type="button" id="nextSheetBtn" class="btn btn-outline">Suivante →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/jszip.min.js"></script>
+  <script src="./vendor/jspdf.umd.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
